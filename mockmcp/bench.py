@@ -104,14 +104,23 @@ def _idlike(v) -> bool:
 
 # ---------- validation (no model) ----------
 
+LATER = (91, 182)   # days after world.yaml as_of: a case must still hold one and two quarters on ("this year" would not)
+
+
 def validate(sid: str, days: int = 7) -> list[str]:
-    """Validate as if the real date were each of the next `days` days. The world's today is pinned to a weekday
-    (spec.set_today), so these collapse to at most two consecutive world weeks: a fact must hold across a weekly step."""
+    """Validate as if the real date were each of the next `days` days, and one and two quarters after the data was made. The world's today is
+    pinned to a weekday (spec.set_today), so the next week is at most two world weeks: a fact must hold across a weekly step,
+    and as the data moves through the calendar."""
     real = date.fromisoformat(WORLD["as_of"])
     out: list[str] = []
+    seen = set()
     try:
-        for off in range(days):
+        made = (date.fromisoformat(WORLD["data_as_of"]) + timedelta(days=int(WORLD.get("today_offset_days", 0))) - real).days
+        for off in (*range(days), *(made + n for n in LATER)):
             spec.set_today(real + timedelta(days=off))
+            if WORLD["as_of"] in seen:
+                continue
+            seen.add(WORLD["as_of"])
             tag = "" if off == 0 else f" [only when today is {real + timedelta(days=off):%a} {real + timedelta(days=off)}]"
             out += [x + tag for x in _validate_once(sid) if x not in out and not any(o.startswith(x) for o in out)]
     finally:

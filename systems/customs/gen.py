@@ -433,25 +433,25 @@ def generate(g):
     for hs_code, (units_m, unit_val, shares) in cotton.items():
         for origin, share in shares.items():
             for i in range(12):
-                month_str = g.days_ago(30 * (12 - i)).strftime("%Y-%m")
+                month = g.days_ago(30 * (12 - i)).replace(day=14)  # a real date mid-month: a text month would not move with the world
                 season = 1.0 + 0.15 * ((i % 12) in (3, 4, 8, 9)) - 0.1 * ((i % 12) in (0, 1))
                 units = int(units_m * share * season * g.rng.uniform(0.95, 1.05))
                 value = units * unit_val
                 import_volumes.append({
                     "volume_id": f"VOL-{volume_id:06d}", "hs_code": hs_code, "origin_country": origin,
-                    "destination_country": "GB", "period_month": month_str, "quantity_units": units,
+                    "destination_country": "GB", "period_month": month.strftime("%Y-%m-%d"), "quantity_units": units,
                     "value_gbp": round(value, 2), "duty_paid_gbp": round(value * eff[origin] / 100, 2),
                 })
                 volume_id += 1
     for hs_code in ["3004", "2710", "2207", "7326"]:
         for origin in origin_countries[:3]:
             for i in range(12):
-                month_str = g.days_ago(30 * (12 - i)).strftime("%Y-%m")
+                month = g.days_ago(30 * (12 - i)).replace(day=14)
                 volume = g.rng.randint(100, 2000)
                 value = volume * g.rng.uniform(5, 100)
                 import_volumes.append({
                     "volume_id": f"VOL-{volume_id:06d}", "hs_code": hs_code, "origin_country": origin,
-                    "destination_country": "GB", "period_month": month_str, "quantity_units": volume,
+                    "destination_country": "GB", "period_month": month.strftime("%Y-%m-%d"), "quantity_units": volume,
                     "value_gbp": round(value, 2), "duty_paid_gbp": round(value * hs_codes_data[hs_code]["duty"] / 100, 2),
                 })
                 volume_id += 1

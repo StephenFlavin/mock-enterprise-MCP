@@ -1,7 +1,9 @@
 """Generate budgeting data: cost budgets and actuals, operating-profit variances, forecasts, scenarios,
 margin plans, levers, programmes and investment cases.
 
-Periods are stored as a date inside the month (the 14th) so they move with the data at runtime;
+Periods are stored as a date inside the month (the 7th) so they move with the data at runtime.
+The 7th is 30 days before the world's today, so whole-week shifts keep it in the calendar month before today ("last month")
+in all but a week or two a year; from the 14th it fell into the current month in a quarter of weeks;
 tools turn them into 2026-09 style labels."""
 from datetime import date, timedelta
 import math
@@ -32,7 +34,7 @@ def add_months(y, m, n):
 
 
 def mdate(y, m):
-    return date(y, m, 14)
+    return date(y, m, 7)
 
 
 # ----- finance maths (same as hooks.py) -----
