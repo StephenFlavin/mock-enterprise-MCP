@@ -411,6 +411,12 @@ def _ground_entries(lp: dict, answers: list[str], code: dict) -> list[dict]:
 def plan(payload: dict, profile: dict) -> dict:
     """Questions (items) and the calls that carry them: {"items": {qid: item}, "calls": [{state, questions}], "unfittable": [qid],
     "code": {...}, "lean": <lean payload>, "diag": {...}} where `code` holds what was decided without asking."""
+    from ..checks import payload_world
+    with payload_world(payload):
+        return _plan(payload, profile)
+
+
+def _plan(payload: dict, profile: dict) -> dict:
     lp, diag = as_lean(payload)
     conv, trap, acts = lp["conversation"], lp.get("trap") or {}, lp["actions"]
     answers, turns = [c.get("assistant") or "" for c in conv], [c.get("user") or "" for c in conv]

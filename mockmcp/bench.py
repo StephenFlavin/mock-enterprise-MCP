@@ -122,6 +122,8 @@ def validate(sid: str, days: int = 7) -> list[str]:
 def _shift_args(args: dict) -> dict:
     """Ref args are written in data time like facts: move ISO dates with the data."""
     def mv(v):
+        if isinstance(v, date):  # an unquoted date in the YAML
+            v = v.isoformat()[:10]
         if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v.strip()):
             return (date.fromisoformat(v.strip()) + timedelta(days=spec.SHIFT_DAYS)).isoformat()
         return [mv(x) for x in v] if isinstance(v, list) else v

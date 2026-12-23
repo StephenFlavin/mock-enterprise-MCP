@@ -3,13 +3,38 @@ import json
 import re
 import tempfile
 import threading
-from datetime import date
+from contextlib import contextmanager
+from datetime import date, timedelta
 from pathlib import Path
 
 from .. import bench, db, spec
 from . import derive as D
 
-_LOCK = threading.Lock()   # spec.SHIFT_DAYS and db.STATE are process globals
+_LOCK = threading.RLock()   # spec.SHIFT_DAYS and db.STATE are process globals
+
+
+@contextmanager
+def world_on(today: date | None = None):
+    """The mock world as it stood on `today` (a run's own date), whatever day grading happens. Facts and reference args are
+    written in data time and move with the world, so everything that compares them with an answer must run inside this.
+    Holds a lock: one world at a time per process. Re-entrant."""
+    with _LOCK:
+        real = date.fromisoformat(spec.WORLD["as_of"])
+        try:
+            spec.set_today(today or date.today())
+            yield
+        finally:
+            spec.set_today(real)
+
+
+def payload_world(payload: dict | None, today: date | None = None):
+    """The world to read a stored judge payload in. A payload marked `frame: world` already holds its dates as the model saw
+    them, so they must not move again; older payloads and raw tasks hold data time, so they move to `today` (default: the
+    payload's own)."""
+    if today is None and (payload or {}).get("today"):
+        today = date.fromisoformat(payload["today"])
+    unmoved = date.fromisoformat(spec.WORLD["data_as_of"]) + timedelta(days=int(spec.WORLD.get("today_offset_days", 0)))
+    return world_on(unmoved if (payload or {}).get("frame") == "world" else today)
 
 
 def answer_text(answers: dict) -> str:
@@ -162,10 +187,9 @@ def reference_outputs(task: dict, today: date | None = None) -> list[dict]:
     jobs = [(s["case_id"], s["system"], s["ref"], "reference" if s.get("reachable", True) else "unreachable")
             for s in (task.get("reference") or {}).get("slices", [])]
     jobs += [(f"decoy:{d['system']}.{d['tool']}", d["system"], [d], "decoy") for d in trap.get("decoy_refs") or []]
-    with _LOCK:
-        real, old_state = date.fromisoformat(spec.WORLD["as_of"]), db.STATE
+    with world_on(today):
+        old_state = db.STATE
         try:
-            spec.set_today(today or date.today())
             for case_id, system, refs, role in jobs:
                 with tempfile.TemporaryDirectory() as tmp:
                     db.STATE = Path(tmp)
@@ -176,7 +200,6 @@ def reference_outputs(task: dict, today: date | None = None) -> list[dict]:
                                     "args": bench._shift_args(r.get("args") or {}), "output": text, "is_error": err})
         finally:
             db.STATE = old_state
-            spec.set_today(real)
     return out
 
 

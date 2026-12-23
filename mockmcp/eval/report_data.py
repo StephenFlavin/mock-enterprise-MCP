@@ -377,6 +377,11 @@ def scenario_of(task_dir: Path | None, task: dict, verdict: dict, verdict_file: 
     judge.json; source "payload"), else from answers.json, the task and checks.json (source "answers")."""
     task_dir = Path(task_dir) if task_dir else None
     p = _payload(task_dir, verdict_file)
+    with C.payload_world(p, C.run_today(task_dir.parent, task_dir) if task_dir else None):
+        return _scenario(task_dir, task, verdict, p)
+
+
+def _scenario(task_dir: Path | None, task: dict, verdict: dict, p: dict | None) -> dict:
     answers = (read_json(task_dir / "answers.json", {}) or {}) if task_dir else {}
     checks = (read_json(task_dir / "checks.json", {}) or {}) if task_dir and not p else {}
     I = _inputs(p, task, answers, checks)

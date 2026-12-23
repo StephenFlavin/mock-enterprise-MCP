@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 import yaml
 
-from mockmcp import bench
+from mockmcp import bench, spec
 from mockmcp.eval import checks, grade, report
 from mockmcp.eval import judge as J
 from mockmcp.eval.judge.claude_code import parse_json
@@ -299,3 +299,68 @@ def test_results_record_the_model_that_actually_answered(tmp_path):
     (tmp_path / "transcript.jsonl").write_text(json.dumps({"type": "result", "modelUsage": {"claude-haiku-5-5": {}}}) + "\n"
                                                + json.dumps({"type": "assistant"}) + "\n")
     assert G.models_served(tmp_path) == ["claude-haiku-5-5"] and G.models_served(tmp_path / "missing") == []
+
+
+# ---------- dates: a run is graded in the world of its own date ----------
+
+def _dated_run(tmp_path, today):
+    """One task that closes a corrective action with the date on its record, run on `today` by a model that got it right."""
+    t = task(facts=["2026-09-30", "CA-900004"], writes=[
+        {"tool": "update_corrective_action_status", "system": "hse", "turn": 0,
+         "args": {"ca_id": "CA-900004", "status": "closed", "completed_date": "2026-09-30", "review_date": "+14d"}}])
+    t["reference"]["slices"] = [{"case_id": "x", "system": "hse", "prompt": "p", "notes": None, "facts": ["2026-09-30", "CA-900004"],
+                                 "ref": [{"tool": "list_open_corrective_actions", "args": {}}]}]
+    with checks.world_on(date.fromisoformat(today)):
+        done, world = grade._dated("2026-09-30"), spec.WORLD["as_of"]
+    d = tmp_path / t["id"].replace(":", "_")
+    d.mkdir(parents=True)
+    t["id"] = d.name
+    (d / "prompt.json").write_text(json.dumps({"system": f"You are an assistant. Today is {world}."}))
+    (d / "answers.json").write_text(json.dumps(ans(f"CA-900004 is closed, completed {done}.")))
+    (d / "trace.jsonl").write_text(json.dumps(call("update_corrective_action_status", {"ca_id": "CA-900004", "status": "closed",
+                                                   "completed_date": done}, f"Done. completed_date {done}", server="hse", rw="W")) + "\n")
+    return t, done, world
+
+
+@pytest.mark.parametrize("debug", [False, True])
+def test_expected_dates_are_shown_as_the_model_saw_them(tmp_path, debug):
+    """The judge used to get the expected write's date as authored (30 September) next to the right, moved one (9 December),
+    and failed every correct answer as a write with the wrong date."""
+    t, done, world = _dated_run(tmp_path, "2026-12-22")
+    assert (done, world) == ("2026-12-09", "2026-12-16")
+    c, make = grade.task_inputs(tmp_path, t, debug)
+    assert c["facts_missing"] == []
+    p = make()
+    want = p["task"]["writes"]["expected"][0]["args"] if debug else p["actions"]["expected"][0]["args"]
+    assert want["completed_date"] == done and want["review_date"] == "2026-12-30"
+    assert "2026-09-30" not in json.dumps(p) and p["today"] == world
+    if not debug:
+        assert p["expected"]["facts"][0]["value"] == done == p["expected"]["fact_forms"][0]["fact"]
+        assert p["expected"]["facts_found_by_code"] == [done, "CA-900004"]
+
+
+def test_grading_later_gives_the_same_checks_and_payload(tmp_path, monkeypatch):
+    t, _, _ = _dated_run(tmp_path, "2026-10-07")
+    got = []
+    real = date.fromisoformat(spec.WORLD["real_today"])
+    try:
+        for day in ("2026-10-08", "2026-12-22", "2027-03-03"):
+            monkeypatch.setenv("MOCKMCP_TODAY", day)
+            spec.set_today()
+            c, make = grade.task_inputs(tmp_path, t)
+            got.append(json.dumps([c, make()], default=str))
+            assert spec.WORLD["as_of"] != "2026-10-07" or day == "2026-10-08"  # the process's own world is put back
+    finally:
+        monkeypatch.undo()
+        spec.set_today(real)
+    assert got[0] == got[1] == got[2]
+
+
+def test_payload_dates_do_not_move_twice(tmp_path):
+    """Readers of a stored payload (report pages, decision judges) must not shift its dates again."""
+    t, done, _ = _dated_run(tmp_path, "2026-12-22")
+    p = grade.task_inputs(tmp_path, t)[1]()
+    from mockmcp.eval.judge import decompose, system_one
+    with checks.payload_world(p):
+        assert decompose._fact_text(done).startswith(f"any one of: {done}")
+    assert done in decompose.plan(p, system_one.PROFILES["jev"])["code"]["facts_found"]

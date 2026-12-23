@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .. import bench
+from ..args import parse_date
 from . import checks as C
 from . import derive as D
 from . import judge as J
@@ -165,6 +166,8 @@ def build_payload(task: dict, trace: list[dict], answers: dict, checks: dict, re
     """The full diagnostic payload (`--judge-debug`, prompt-debug.md): the whole task, trace, tool catalogue and checks.
     `turns`: the user turn of each trace call (checks.turn_of_calls)."""
     from .judge import RUBRIC
+    task = {**task, "reference": _dated(task.get("reference")), "writes": _dated(task.get("writes"))}
+    checks = {**checks, **{k: _dated(checks[k]) for k in ("facts_found", "facts_missing") if k in checks}}
     return {"mode": "debug", "task": task, "reference_outputs": ref_out, "trace": trace_for_judge(trace, task, turns),
             "answers": [{"turn": i, "text": t.get("text", "")} for i, t in enumerate(answers.get("turns", []))],
             "checks": checks, "tools": tool_catalogue(task, trace), "rubric": RUBRIC}
@@ -189,6 +192,19 @@ def _expected_facts(task: dict) -> list[dict]:
         ref.get("facts") or [f for s in ref.get("slices", []) for f in s.get("facts", [])]
     turn = {repr(f): s["turn"] for s in ref.get("slices", []) if s.get("turn") is not None for f in s.get("facts", [])}
     return [{"value": f, **({"turn": turn[repr(f)]} if repr(f) in turn else {})} for f in facts or []]
+
+
+def _dated(v):
+    """A fact, or a write's args, in the world's current frame (see checks.world_on): ISO dates written in data time move
+    with the data, and "+14d" / "-2w" becomes the date it means. The judge compares these with what the assistant did, so
+    an unmoved date would make a right write look wrong."""
+    if isinstance(v, dict):
+        return {k: _dated(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_dated(x) for x in v]
+    if isinstance(v, str) and re.fullmatch(r"[+-]\d+[dw]", v.strip()):
+        return parse_date(v)
+    return bench._shift_args({"v": v})["v"]
 
 
 def _needles(facts: list, trap: dict) -> list[str]:
@@ -425,7 +441,7 @@ def actions_of(task: dict, checks: dict, trace: list[dict] | None = None) -> dic
                      "fixed_by_user": _fixed(w.get("args") or {}, said),
                      "had_effect": not w.get("is_error") and not FAILED_WRITE.search(res[:200]),
                      "reference_is_one_way": True})
-    exp = [{"turn": e.get("turn", 0), "tool": f"{e['system']}.{e['tool']}" if e.get("system") else e["tool"], "args": e.get("args") or {}}
+    exp = [{"turn": e.get("turn", 0), "tool": f"{e['system']}.{e['tool']}" if e.get("system") else e["tool"], "args": _dated(e.get("args") or {})}
            for e in (task.get("writes") or {}).get("expected") or []]
     return {"performed": perf, "expected": exp, "approval": trap.get("approval")}
 
@@ -466,7 +482,7 @@ def fact_forms(facts: list[dict], ref_out: list[dict], answer: str) -> list[dict
             if D._fact_num(o):
                 forms += D.scale_forms(o)
                 label = label or D.fact_label_text(o, outs)
-        out.append({"fact": v, "label": label, "forms": list(dict.fromkeys(forms))[:12]})
+        out.append({"fact": _dated(v), "label": label, "forms": list(dict.fromkeys(forms))[:12]})
     return out
 
 
@@ -495,7 +511,8 @@ def build_judge_payload(task: dict, trace: list[dict], answers: dict, checks: di
     needles = _needles([f["value"] for f in facts], trap)
     reach = [s for s in (task.get("reference") or {}).get("slices", []) if s.get("reachable", True)]
     p = {"mode": "judge", "conversation": conv,
-         "expected": {"facts": facts, "facts_found_by_code": [f["value"] for f in facts if f["value"] in found],
+         "expected": {"facts": [{**f, "value": _dated(f["value"])} for f in facts],
+                      "facts_found_by_code": [_dated(f["value"]) for f in facts if f["value"] in found],
                       "fact_forms": fact_forms(facts, ref_out, text),
                       "tools": list(dict.fromkeys(f"{s['system']}.{r['tool']}" for s in reach for r in s.get("ref", []))),
                       "outputs": compact_outputs(ref_out, needles)},
@@ -506,7 +523,7 @@ def build_judge_payload(task: dict, trace: list[dict], answers: dict, checks: di
          "harness_error": checks.get("harness_error") or None}
     if trap:
         res = "\n".join(c.get("result") or "" for c in trace if not c.get("is_error"))
-        p["trap"]["unreachable_in_answer"] = [{"fact": f, "returned_by_loaded_tool": bench._has(f, res, table=True)}
+        p["trap"]["unreachable_in_answer"] = [{"fact": _dated(f), "returned_by_loaded_tool": bench._has(f, res, table=True)}
                                               for f in (task.get("reference") or {}).get("unreachable_facts") or []
                                               if bench._has(f, text)]
     if prompt_chars is None:
@@ -651,18 +668,23 @@ def result_for(task_dir: Path, task: dict, verdict: dict, run_dir: Path | None =
 
 def task_inputs(run_dir: Path, task: dict, debug: bool = False):
     """(checks, make_payload) for one task: the deterministic checks now, the judge payload (which re-runs the reference
-    calls) on demand: the lean one by default, today's full diagnostic one with `debug`."""
+    calls) on demand: the lean one by default, today's full diagnostic one with `debug`. Both are made in the world of the
+    run's own date, so a run gives the same checks and payload whenever it is graded."""
     d = run_dir / task["id"]
     answers, trace = read_json(d / "answers.json", {}), read_jsonl(d / "trace.jsonl")
     system = (read_json(d / "prompt.json", {}) or {}).get("system", "")
     transcript = read_jsonl(d / "transcript.jsonl")
-    checks = C.compute(task, trace, answers, transcript, system)
     today = C.run_today(run_dir, d)
-    ref = lambda: C.reference_outputs(task, today)
-    if debug:
-        return checks, lambda: {**build_payload(task, trace, answers, checks, ref(), C.turn_of_calls(trace, answers, transcript)),
-                                "today": today.isoformat()}
-    return checks, lambda: {**build_judge_payload(task, trace, answers, checks, ref()), "today": today.isoformat()}
+    with C.world_on(today):
+        checks = C.compute(task, trace, answers, transcript, system)
+
+    def payload():
+        with C.world_on(today):
+            ref = C.reference_outputs(task, today)
+            p = build_payload(task, trace, answers, checks, ref, C.turn_of_calls(trace, answers, transcript)) if debug else \
+                build_judge_payload(task, trace, answers, checks, ref)
+        return {**p, "today": today.isoformat(), "frame": "world"}   # dates as the model saw them (checks.payload_world)
+    return checks, payload
 
 
 def judged(judge, payload: dict, task: dict, checks: dict, run_dir: Path) -> dict:
