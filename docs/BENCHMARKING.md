@@ -741,7 +741,7 @@ Differences of a few tasks between models on scale-80, or on a single trap type 
 
 ## 8. Reproducibility
 
-- **Same data everywhere.** The CSVs are the committed `mockmcp gen` output (`mockmcp check` lints the systems and runs their examples). Every task gets a fresh hub process, so no task sees another's writes.
+- **Same data everywhere.** The CSVs are the committed `mockmcp gen` output (`mockmcp check` lints the systems and runs their examples). Generators give the same files on Python 3.11 and later (`gen._sum` stands in for 3.12's `sum`, which rounds differently from 3.11's). Every task gets a fresh hub process, so no task sees another's writes.
 - **Ephemeral write state.** Writes go to a per-process temp directory removed on exit. The runner clears `MOCKMCP_STATE` and `MOCKMCP_RECORD` for its hubs, so a stale persistent overlay can never leak into a run.
 - **Same tasks.** The task bank is deterministic and every random choice derives from the recipe seed (default `1`), so the same recipe, seed and commit give an identical `tasks.jsonl`. The commit is recorded in `manifest.json`. Ladder recipes and distractor placement use hashes of (seed, task id), so they are also stable when the bank grows.
 - **Dates.** The mock world moves in whole weeks (so weekdays are preserved); ids and values stay the same.
@@ -750,6 +750,7 @@ Differences of a few tasks between models on scale-80, or on a single trap type 
   - The model is told that date (`prompt.json`, written when the recipe is built), and the hub uses the same one. Build and run within the same Wednesday-to-Tuesday week.
   - Reference calls, facts and the dates in expected writes are shifted the same way when grading, to the run's own date (`prompt.json`), so grading a run later gives the same checks and judge payload. Before 2026-12-23 the judge saw expected write dates unshifted and facts moved with the grading day: runs from other weeks than the case's can hold wrong verdicts on dated writes.
   - A question must not rest on a named month or "this year", and a case must still hold one and two quarters on (`python -m mockmcp bench --validate` checks both dates).
+  - About 80 questions still name a month, quarter or year ("the July forecast", an attached September file). Their facts hold on any date, but the wording can sound out of date. To compare runs made months apart, build and run both with the same `MOCKMCP_TODAY=YYYY-MM-DD` (2026-10-07 is the date the questions were written for).
 - **Not deterministic:** the model under test and the judge. Compare runs by pass rate over many tasks, not by single verdicts; judge a changed result with `grade --rerun` before believing it.
 
 ## 9. Extending
