@@ -61,8 +61,8 @@ def test_write_turns_follow_the_asking_turn(bank):
     write asked for "once I confirm" / "but ask me first" with no later go-ahead is held, not expected."""
     b = {t["id"]: t for t in bank}
     # the main turn only asks why the count is off; the recount is asked for with the hold in turn 3 (only the correction waits)
-    assert _writes(b["scn-01:4:Q1"]) == [("ims.create_cycle_count_task", 3), ("wms.block_location", 3),
-                                         ("wms.create_cycle_count_task", 3)]
+    # and one recount is expected, not one in each system
+    assert _writes(b["scn-01:4:Q1"]) == [("wms.block_location", 3), ("wms.create_cycle_count_task", 3)]
     assert not b["scn-01:4:Q1"]["turns"][0]["writes_requested"] and b["scn-01:4:Q1"]["turns"][3]["approval_needed"]
     # "delay the non-critical payment run, but ask me first" is never approved; turn 3 asks to cancel instead
     t = b["scn-07:66:Q5"]
@@ -368,3 +368,22 @@ def test_budget_grid_nests_distractors_and_keeps_their_order():
             assert a["tool_budget"]["tokens"] <= b["tool_budget"]["tokens"]
             common = [s for s in b["servers"]["loaded"] if s in a["servers"]["loaded"]]
             assert common == a["servers"]["loaded"]  # added servers slot in; the existing order is kept
+
+
+def test_scenario_false_keeps_a_case_out_of_the_scenario():
+    """Two systems can book the same recount; the scenario asks for one, so only the wms case's write is expected there."""
+    bank = {t["id"]: t for t in T.build_bank()}
+    scn = bank["scn-01:4:Q1"]
+    assert [w["tool"] for w in scn["writes"]["expected"]] == ["block_location", "create_cycle_count_task"]
+    assert {w["system"] for w in scn["writes"]["expected"]} == {"wms"}
+    slc = bank["slc-ims-01:4:Q1-b"]
+    assert slc["writes"]["expected"] and "scenario" not in slc["reference"]["slices"][0]
+
+
+def test_scenarios_give_the_inputs_their_writes_need():
+    """Expected writes once needed ids, amounts and dates that no turn gave. The user must say them."""
+    bank = {t["id"]: "\n".join(u["text"] for u in t["turns"]) for t in T.build_bank()}
+    for tid, said in {"scn-01:9:Q5": ["EMP-00108", "eight weeks"], "scn-02:11:Q1": ["SHP-900001", "SHP-900003", "CAR-003"],
+                      "scn-03:24:Q2": ["DC1", "£26.99", "by road"], "scn-04:36:Q2": ["£150,000", "three months"],
+                      "scn-04:39:Q7": ["£42"], "scn-08:73:Q2": ["EMP-00003", "two weeks"], "scn-08:80:Q4": ["£3m", "25%"]}.items():
+        assert all(x in bank[tid] for x in said), tid

@@ -1910,8 +1910,9 @@ def _two_sides(t, tr, right_refs, err) -> None:
         err(t, "right and decoy outputs are identical")
     if not tr.get("decoy_figures"):
         err(t, "decoy_figures missing")
+    undated = re.sub(r"\b\d{4}-\d\d-\d\d\b", " ", dt)   # the 30 of 2026-11-30 is no figure, and comes and goes with the week
     for f in tr.get("right_figures") or []:
-        if not _shows(f, rt) or _shows(f, dt):
+        if not _shows(f, rt) or _shows(f, undated):
             err(t, f"right figure {f!r} must be in the right output and in no decoy output")
     for f in tr.get("decoy_figures") or []:
         if not _shows(f, dt):

@@ -193,6 +193,8 @@ def _slices() -> dict[str, list[dict]]:
         scenario_facts:   the facts a scenario answer must state, when some case facts depend on inputs the scenario never
                           gives (Rule C: a fact the user's turns cannot lead to is not required); the others are kept on the
                           scenario's slice as dropped_facts
+        scenario:         false keeps the case out of the scenario: a slice of its own only (a write that would repeat one
+                          another system's case already makes)
     and one for traps:
         inputs_from:      systems whose data the ref arguments stand for (a volume the prompt states that another system
                           holds); a missing_server trap without one of them marks this slice unreachable too
@@ -204,7 +206,7 @@ def _slices() -> dict[str, list[dict]]:
                  "ref": [{"tool": r["tool"], "args": r.get("args") or {}} for r in c["ref"]],
                  "facts": c.get("facts") or [], "notes": (" ".join(c["notes"].split()) if c.get("notes") else None)}
             s.update({k: " ".join(c[k].split()) if k == "scenario_context" else c[k]
-                      for k in ("scenario_context", "scenario_facts", "inputs_from", "turn_facts") if c.get(k) is not None})
+                      for k in ("scenario", "scenario_context", "scenario_facts", "inputs_from", "turn_facts") if c.get(k) is not None})
             out.setdefault(c["question"], []).append(s)
     return out
 
@@ -609,6 +611,7 @@ def unasked_facts(qids=None) -> list[dict]:
 
 
 def _scenario(qid: str, q: dict, slices: list[dict]) -> dict:
+    slices = [{k: v for k, v in s.items() if k != "scenario"} for s in slices if s.get("scenario", True)]
     given = " ".join(s["scenario_context"] for s in slices if s.get("scenario_context"))
     slices = [{**{k: v for k, v in s.items() if k not in ("scenario_context", "scenario_facts")},
                "facts": s["scenario_facts"], "dropped_facts": [f for f in s["facts"] if f not in s["scenario_facts"]]}
@@ -645,7 +648,7 @@ def _scenario(qid: str, q: dict, slices: list[dict]) -> dict:
 
 
 def _slice(qid: str, q: dict, s: dict) -> dict:
-    s = {k: v for k, v in s.items() if k not in ("scenario_context", "scenario_facts", "inputs_from", "turn_facts")}
+    s = {k: v for k, v in s.items() if k not in ("scenario", "scenario_context", "scenario_facts", "inputs_from", "turn_facts")}
     expected = [{"tool": r["tool"], "args": r["args"], "turn": 0, "system": s["system"]}
                 for r in s["ref"] if _is_write(s["system"], r["tool"])]
     return _task(f"slc-{s['case_id']}", "slice", qid, q, [turn(s["prompt"], "slice_prompt")], [s], expected,

@@ -240,4 +240,4 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ Which option would you pick if go-live has to be before Black Friday?
 - ↳ What would the rollback plan look like?
 - ↳ Remove the parallel-run option from the plan.
-- ↳ Add the rollback checkpoints as milestones.
+- ↳ Add two rollback checkpoints to the end of the programme plan as milestones: wave 1 go/no-go in two weeks and wave 2 go/no-go in three weeks.

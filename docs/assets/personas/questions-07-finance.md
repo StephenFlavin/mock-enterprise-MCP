@@ -296,7 +296,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 
 **Q4 · DIAGNOSE · vague · wide · moderate** What's really behind sector margin pressure? Tell me which parts are cyclical and which permanent, and what peers are doing that we aren't.
 - ↳ Which peer has handled it best?
-- ↳ What's our own contribution?
+- ↳ How far has our own margin fallen year on year, and what drove it?
 
 **Q5 · MONITOR · vague · wide · simple** What could break guidance?
 - ↳ The five biggest risks, with likelihood and impact.

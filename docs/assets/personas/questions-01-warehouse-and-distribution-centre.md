@@ -12,7 +12,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 **Q1 · DIAGNOSE · vague · narrow · simple** Why is the count for bay C-14 so off?
 - ↳ Tuesday's count against the system. Look at the last 90 days of movements.
 - ↳ Is it one SKU or several?
-- ↳ Put a hold on the bay until it's recounted, and if it's a system error, correct it once I confirm the figure.
+- ↳ Put a hold on the bay and create a recount task for it, and if it's a system error, correct it once I confirm the figure.
 
 **Q2 · DIAGNOSE · specific · wide · complex** Using the WMS adjustment export for 1 July to 30 September (attached: adj_Q3.csv), group all adjustments over £500 by cause code, location zone, shift and day of week. Exclude cycle-count corrections that were reversed within 48 hours. Then tell me whether any clusters point to a process problem (a particular shift, a receiving dock, a zone) rather than random error, and rank the clusters by value so I know what to investigate first.
 - ↳ Which cause code is being used as a catch-all?
@@ -38,10 +38,10 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 
 ## 6. Warehouse manager (AI score 3)
 
-**Q1 · DIAGNOSE · partial · narrow · moderate** Cost per unit shipped went up 9% in September versus August. Split that into labour, overtime, agency, damages, rework, energy and rent and tell me what drove most of it.
+**Q1 · DIAGNOSE · partial · narrow · moderate** Cost per unit shipped went up 9% last month versus the month before. Split that into labour, overtime, agency, damages, rework, energy and rent and tell me what drove most of it.
 - ↳ Was labour volume mix (more single-unit orders) or lower productivity?
-- ↳ How does it compare with last September?
-- ↳ What would it take to get back to the August level?
+- ↳ How does it compare with the same month last year?
+- ↳ What would it take to get back to the level of the month before?
 
 **Q2 · FORECAST · vague · wide · moderate** Will we run out of space this autumn?
 - ↳ Pallet positions, whole building.

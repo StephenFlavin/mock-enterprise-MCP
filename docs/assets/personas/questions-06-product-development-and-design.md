@@ -19,7 +19,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ What would the tooling cost do to the unit price at 40,000 units?
 - ↳ Which factory has the best compliance record?
 - ↳ Once I approve, raise the PO for the factory we pick, and ask me before it goes for approval.
-- ↳ Actually, delete the draft PO for the second factory instead.
+- ↳ Actually, delete the draft PO for the third factory instead.
 
 **Q3 · RESEARCH · vague · wide · simple** The buying team want to launch an insulated lunch box and keep asking what else is out there. Can you find the main competitor products, their pricing, features and the common customer complaints, tell me where there's room to differentiate, and put it in a comparison I can share?
 - ↳ Which complaint is most common?

@@ -162,7 +162,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 **Q2 · DECIDE · partial · wide · complex** Using the spend data, which categories and suppliers offer the largest savings through consolidation, renegotiation or spec change? Give realistic ranges.
 - ↳ How long would each take to realise?
 - ↳ How confident are you in each range?
-- ↳ Log the top five as savings initiatives.
+- ↳ Log consolidating the supplier tail as a savings initiative: £150,000, due in three months.
 
 **Q3 · MONITOR · vague · wide · moderate** How much of last year's reported savings are actually in our prices? Show which were lost or reversed and and update the tracker once I've seen the corrected numbers.
 - ↳ Which were never real?
@@ -195,7 +195,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ UK. And maintenance as well.
 - ↳ How does that compare with what we pay?
 
-**Q3 · DIAGNOSE · partial · wide · moderate** Facilities spend is 14% over budget this year. Which suppliers and categories are responsible, and what's one-off versus recurring?
+**Q3 · DIAGNOSE · partial · wide · moderate** Facilities spend is 11% over budget over the last 12 months. Which suppliers and categories are responsible, and what's one-off versus recurring?
 - ↳ Which suppliers account for most of it?
 - ↳ What's one-off versus recurring?
 - ↳ Raise an action with each budget holder to explain their variance.
@@ -348,4 +348,4 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 **Q6 · RESEARCH · vague · wide · moderate** What supplier fraud schemes should our onboarding catch?
 - ↳ Which checks are missing from our process?
 - ↳ Which scheme is most common in our sector?
-- ↳ Add the missing checks to our control list.
+- ↳ Add the beneficial ownership check to our control list, as a document review.

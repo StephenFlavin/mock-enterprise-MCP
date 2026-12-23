@@ -43,7 +43,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ How should the model change?
 - ↳ Is the same bias showing in other markets?
 
-**Q2 · FORECAST · specific · narrow · complex** Forecast demand for the new recycled-polyester backpack range launching 12 January. Use sales of comparable bags, search trend data, the marketing plan (attached: Q1_marketing_plan.pdf) and the price positioning. Give me a base case and a range, weekly for the first 12 weeks, and tell me which early-sales signals in weeks 1 to 3 should trigger chasing or cancelling stock.
+**Q2 · FORECAST · specific · narrow · complex** Forecast demand for the new recycled-polyester backpack range launching in 14 weeks. Use sales of comparable bags, search trend data, the marketing plan (attached: Q1_marketing_plan.pdf) and the price positioning. Give me a base case and a range, weekly for the first 12 weeks, and tell me which early-sales signals in weeks 1 to 3 should trigger chasing or cancelling stock.
 - ↳ Which comparable products did you weight most and why?
 - ↳ How quickly can we tell if early sales are off track?
 - ↳ Load the base case into the forecast and set an alert for the week 1 to 3 triggers.
@@ -77,10 +77,10 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ If it's getting worse, put a hold on new orders to them, but ask me before you do it.
 - ↳ Set up a performance review with their account manager.
 
-**Q2 · DECIDE · specific · narrow · complex** There's a 25,000-unit gap between demand and confirmed supply in week 44 on the core denim range. Options are expediting from the current mill, splitting with a second supplier, or shifting promotion timing. Compare them on cost, service level and risk using current capacity data and lead times, and tell me which suppliers actually have capacity right now. Once I've picked, raise the PO.
+**Q2 · DECIDE · specific · narrow · complex** There's a 25,000-unit gap between demand and confirmed supply in about three weeks on the core denim range. Options are expediting from the current mill, splitting with a second supplier, or shifting promotion timing. Compare them on cost, service level and risk using current capacity data and lead times, and tell me which suppliers actually have capacity right now. Then I'll pick one.
 - ↳ What would each option cost per unit above plan?
 - ↳ What if the second supplier needs two weeks to qualify?
-- ↳ Actually, split it 60/40 rather than 50/50.
+- ↳ Go with the split, but 60/40 rather than 50/50, and raise the PO for the second supplier's share.
 - ↳ Release the PO once finance has approved it.
 
 **Q3 · RESEARCH · vague · wide · simple** Any shortages in zips and trims I should know about? It matters for Q1 production, so tell me which of our open orders use them and whether we should buy ahead.

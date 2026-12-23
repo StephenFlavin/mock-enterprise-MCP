@@ -748,7 +748,8 @@ Differences of a few tasks between models on scale-80, or on a single trap type 
   - The world's "today" moves with the data. It is always the latest Wednesday on or before the real date: `world.yaml` `as_of` plus whole weeks plus `today_offset_days`, the weekday every system's scenarios are checked at.
   - So relative dates in the data and the questions ("yesterday", "this week", "the last 30 days") give identical answers whatever weekday a run happens. Before 2026-10-08 "today" followed the real date, which shifted day-level windows by up to 6 days through the week.
   - The model is told that date (`prompt.json`, written when the recipe is built), and the hub uses the same one. Build and run within the same Wednesday-to-Tuesday week.
-  - Reference calls and facts are shifted the same way when grading.
+  - Reference calls, facts and the dates in expected writes are shifted the same way when grading, to the run's own date (`prompt.json`), so grading a run later gives the same checks and judge payload. Before 2026-12-23 the judge saw expected write dates unshifted and facts moved with the grading day: runs from other weeks than the case's can hold wrong verdicts on dated writes.
+  - A question must not rest on a named month or "this year", and a case must still hold one and two quarters on (`python -m mockmcp bench --validate` checks both dates).
 - **Not deterministic:** the model under test and the judge. Compare runs by pass rate over many tasks, not by single verdicts; judge a changed result with `grade --rerun` before believing it.
 
 ## 9. Extending

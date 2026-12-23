@@ -242,7 +242,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 - ↳ Which route would pay back fastest?
 - ↳ Change the 60+ day route to liquidation and retire the old rule.
 
-**Q3 · FORECAST · vague · wide · simple** How many returns will we get in January? I need to know what capacity we need in the returns centre and roughly how many agency staff that means. Then request the agency staff.
+**Q3 · FORECAST · vague · wide · simple** How many returns will we get in our returns peak, the four weeks starting 13 weeks from now? I need to know what capacity we need in the returns centre and roughly how many agency staff that means. Then request the agency staff.
 - ↳ What did last year's weekly pattern look like?
 - ↳ How sure are you about the peak week?
 

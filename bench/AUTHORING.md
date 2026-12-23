@@ -48,6 +48,19 @@ question and its follow-ups do (a single highest item, a per-store figure, an in
 `python -m pytest -q tests/test_eval_recipe.py -k unasked` flags cases that look like this; review each one and
 set `scenario_facts` (to the full `facts` if the scenario does ask for them). Never drop a fact a turn asks for.
 
+## scenario_context (optional)
+An input your prompt gives that the persona question does not (an id, an assumed volume, a due date): one plain sentence in
+the user's voice, added to the scenario's context. Without it, a fact or write that depends on the input is unfair there.
+
+## scenario: false (optional)
+Keeps the case out of the scenario, as a slice of its own only. For a write that repeats one another system's case already
+makes (two systems can both book the same recount).
+
+## Dates move
+The data moves with the calendar in whole weeks, so no prompt or persona question may rest on a named month ("September
+versus August") or on "this year": say "last month versus the month before" or "the last 12 months". Months in the data that
+are plain text do not move at all: type them as dates. `python -m mockmcp bench --validate` also checks a later date.
+
 ## turn_facts (optional)
 A trap built on a scenario's first turn(s) requires only the facts those turns ask for. `tasks.fact_turns()` works
 out which turn asks for each fact from the words of the slice prompt, the turns and the fact's reference columns.

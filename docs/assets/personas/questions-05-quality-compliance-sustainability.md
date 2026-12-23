@@ -101,7 +101,7 @@ AI-suited personas only (score 3+). Questions are written the way real users ask
 **Q8 · RESEARCH · vague · wide · simple** Any of our materials on restricted or candidate substance lists?
 - ↳ Which products and suppliers use them?
 - ↳ Are replacements proven at our price point?
-- ↳ Flag those materials as under review.
+- ↳ Flag the leather and the metal hardware as under review.
 
 ---
 
