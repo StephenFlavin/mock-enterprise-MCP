@@ -158,6 +158,8 @@ def test_a_failed_judge_call_fails_the_grade(tmp_path, capsys, monkeypatch):
     """Otherwise a usage limit turns into rule-based passes that look judged."""
     rd = make_run(tmp_path)
     monkeypatch.setattr(grade, "judge_from_args", lambda a: type("Down", (), {"judge": lambda self, payload: {"outcome": "judge_failed", "rationale": "usage limit"}})())
+    inputs = grade.task_inputs  # the fixture's systems don't exist, so its judge payload can't be built
+    monkeypatch.setattr(grade, "task_inputs", lambda *x: (inputs(*x)[0], lambda: {}))
     a = type("A", (), {"run_dir": rd, "no_judge": False, "workers": 1, "only": None, "rerun": False})
     assert grade.main(a) == 1
     err = capsys.readouterr().err
