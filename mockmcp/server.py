@@ -1,6 +1,7 @@
 """Engine (load systems, call tools) and MCP wiring: one low-level Server per system, hosted by one hub."""
 import contextlib
 import logging
+import os
 import re
 import time
 
@@ -14,6 +15,10 @@ from .kinds import RUNNERS
 from .spec import WORLD, load_system, system_ids
 
 log = logging.getLogger("mockmcp")
+
+
+# Stand-ins for slower systems that return everything (eval of large results); both off by default.
+LATENCY_S = float(os.environ.get("MOCKMCP_LATENCY_MS") or 0) / 1000
 
 
 class Engine:
@@ -67,6 +72,8 @@ class Engine:
     def call(self, sid: str, name: str, given: dict | None) -> tuple[str, bool]:
         """Run a tool. Returns (text, is_error). Never raises."""
         ts = time.time()
+        if LATENCY_S:
+            time.sleep(LATENCY_S)
         text, err = self._call(sid, name, given)
         if self.rec:
             tool = self.tools.get((sid, name))

@@ -2,9 +2,11 @@ import math
 """Compact, small-model-friendly output: summary line, then key: value (one row) or CSV (many rows)."""
 import csv
 import io
+import os
 from datetime import date, datetime
 
-MAX_CHARS = 12000
+MIN_ROWS = int(os.environ.get("MOCKMCP_MIN_ROWS") or 0)  # eval of large results: tools return at least this many rows if they have them
+MAX_CHARS = max(12000, MIN_ROWS * 1000)
 CELL = 300
 
 

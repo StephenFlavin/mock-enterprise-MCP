@@ -8,7 +8,7 @@ import jinja2
 
 from .args import ArgError
 from .db import DUCK_TYPES
-from .fmt import cell
+from .fmt import MIN_ROWS, cell
 from . import spec
 from .spec import WORLD
 
@@ -53,14 +53,20 @@ def run_select(eng, system, tool, args, vals):
     total = eng.db.query(system.id, f"SELECT count(*) FROM {frm}{w}", params)[1][0][0]
     cols = ", ".join(_q(c) for c in tool.columns) if tool.columns else "*"
     order = f" ORDER BY {tool.order}" if tool.order else ""
-    params["_lim"] = vals.get("limit") or tool.limit
+    asked = vals.get("limit") or tool.limit
+    params["_lim"] = most(asked) if asked == tool.limit else asked  # a limit the caller chose stands
     rows = eng.db.rows(system.id, f"SELECT {cols} FROM {frm}{w}{order} LIMIT $_lim", params)
     return rows, total, []
 
 
+def most(limit: int) -> int:
+    """A tool's row limit, or MOCKMCP_MIN_ROWS when that is higher."""
+    return max(limit, MIN_ROWS)
+
+
 def run_sql(eng, system, tool, args, vals):
     rows = eng.db.rows(system.id, tool.sql, vals)
-    return rows[: tool.limit], len(rows), []
+    return rows[: most(tool.limit)], len(rows), []
 
 
 def _template(v, vals):
@@ -156,7 +162,7 @@ def run_py(eng, system, tool, args, vals):
     if isinstance(out, dict):
         out = [out]
     if isinstance(out, list):
-        return out[: max(tool.limit, 50)], len(out), []
+        return out[: most(max(tool.limit, 50))], len(out), []
     return str(out), None, []
 
 

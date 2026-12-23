@@ -84,7 +84,7 @@ class ToolSpec(Strict):
     filters: dict[str, Arg | None] = Field(default_factory=dict)
     columns: list[str] | None = None
     order: str | None = None
-    limit: int = 20
+    limit: int = 20  # MOCKMCP_MIN_ROWS raises every limit below it
     # sql / draft
     sql: str | dict[str, str] | None = None
     template: str | None = None
