@@ -1,8 +1,10 @@
 """Data generation: run systems/<id>/gen.py, overlay seed/*.csv by key, write data/*.csv in spec column order."""
 import csv
 import importlib.util
+import math
 import random
 import re
+import sys
 import tempfile
 import zlib
 from datetime import date, timedelta
@@ -63,6 +65,20 @@ def read_rows(path) -> list[dict]:
     return [dict(r) for r in _read(str(path))] if path.exists() else []
 
 
+def _sum(values, start=0):
+    """sum() as Python 3.12 made it: float totals carry their rounding error. The committed data was generated with it,
+    and on 3.11 the plain sum differs in the last digit, so the same generator would "differ from gen output"."""
+    total, comp = start, 0.0
+    for v in values:
+        if isinstance(total, float) and isinstance(v, float):  # an int on either side is added plainly, as 3.12 does
+            t = total + v
+            comp += (total - t) + v if abs(total) >= abs(v) else (v - t) + total
+            total = t
+        else:
+            total += v
+    return total + comp if comp and math.isfinite(comp) else total
+
+
 def generate(system_id: str, out_dir=None) -> dict[str, int]:
     """Write data/*.csv (or into out_dir) from gen.py + seed/*.csv."""
     s: System = load_system(system_id)
@@ -71,6 +87,8 @@ def generate(system_id: str, out_dir=None) -> dict[str, int]:
     if g.exists():
         spec = importlib.util.spec_from_file_location(f"gen_{system_id}", g)
         mod = importlib.util.module_from_spec(spec)
+        if sys.version_info < (3, 12):
+            mod.sum = _sum
         spec.loader.exec_module(mod)
         out = mod.generate(Gen(system_id)) or {}
     unknown = set(out) - set(s.tables)
