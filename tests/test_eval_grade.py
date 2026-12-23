@@ -154,6 +154,18 @@ def test_grade_no_judge_and_report(tmp_path, capsys):
     assert (rd / "results.jsonl").exists()
 
 
+def test_a_failed_judge_call_fails_the_grade(tmp_path, capsys, monkeypatch):
+    """Otherwise a usage limit turns into rule-based passes that look judged."""
+    rd = make_run(tmp_path)
+    monkeypatch.setattr(grade, "judge_from_args", lambda a: type("Down", (), {"judge": lambda self, payload: {"outcome": "judge_failed", "rationale": "usage limit"}})())
+    a = type("A", (), {"run_dir": rd, "no_judge": False, "workers": 1, "only": None, "rerun": False})
+    assert grade.main(a) == 1
+    err = capsys.readouterr().err
+    assert "JUDGE FAILED slc-ok:1:Q1: usage limit" in err and "no judge verdict" in err
+    a.no_judge = True  # asked for: not a failure
+    assert grade.main(a) == 0
+
+
 def test_report_on_grid_parent(tmp_path):
     for name in ("b5k", "b25k"):
         make_run(tmp_path / name) if (tmp_path / name).mkdir() is None else None

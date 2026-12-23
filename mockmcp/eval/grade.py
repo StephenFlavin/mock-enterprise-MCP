@@ -5,6 +5,7 @@ The judge gets the lean payload (build_judge_payload: judge the outcome, don't d
 full diagnostic one (build_payload). --no-judge derives a provisional verdict from the checks alone (marked "provisional": true)."""
 import json
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -716,6 +717,7 @@ def grade_task(run_dir: Path, task: dict, judge, rerun: bool = False, debug: boo
         payload = make_payload()
         verdict = judged(judge, payload, task, checks, run_dir)
         if verdict.get("outcome") == "judge_failed":
+            print(f"  JUDGE FAILED {task['id']}: {str(verdict.get('rationale') or '')[:200]}", file=sys.stderr, flush=True)
             verdict = None
     if verdict is None:
         verdict = finish(provisional(task, checks), task)
@@ -772,6 +774,7 @@ def grade_run(run_dir: Path, judge, workers: int = 4, only: str | None = None, r
 
 def main(a):
     judge = None if a.no_judge else judge_from_args(a)
+    missing = 0
     for rd in run_dirs(a.run_dir):
         results = grade_run(rd, judge, a.workers, a.only, a.rerun, getattr(a, "judge_debug", False))
         n = len(results)
@@ -780,3 +783,9 @@ def main(a):
         for r in results:
             if not r["passed"]:
                 print(f"  FAIL {r['task_id']}  {r['outcome']}  {','.join(r['categories'])}")
+        if judge is not None:  # a failed judge leaves a rule-based verdict: a guess, not a result
+            missing += sum(bool((read_json(rd / r["task_id"] / "judge.json", {}).get("verdict") or {}).get("provisional")) for r in results)
+    if missing:
+        print(f"{missing} task(s) have no judge verdict, only a provisional one: don't report this run. "
+              "Run the same grade command again without --rerun to judge them.", file=sys.stderr)
+    return 1 if missing else 0
